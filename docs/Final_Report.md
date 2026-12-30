@@ -2,6 +2,7 @@
 
 **Course:** COMP 036 — R Programming  
 **Group:** R Group 1  
+**Date:** December 30, 2026  
 **Repository:** [icyclestick/student-performance-analytics](https://github.com/icyclestick/student-performance-analytics)  
 **Presentation Video:** [Google Drive — R_FINAL_vids](https://drive.google.com/drive/folders/1S1RsHtzmoH-XhsQXgVZlDNM2xQm-Q4Uy?usp=sharing)
 
@@ -65,7 +66,7 @@ All module functions are pure with respect to `student_records`: they accept the
 
 `save_records_csv()` validates the 10-column schema, formats `DateRecorded` as `YYYY-MM-DD`, and writes the table with `write.csv(..., row.names = FALSE)`. `load_records_csv()` reads every column as character first, validates required columns, checks for duplicate `StudentId` values, and strictly parses `integer`, `numeric`, `character`, and `Date` fields so the original column types are restored after reload.
 
-> **Screenshot placeholder:** `main.R` source code and RStudio console output showing CSV Save/Load with the exported CSV contents.
+> **Screenshot evidence to insert:** `main.R` source code and RStudio console output showing CSV Save/Load with the exported CSV contents.
 
 ---
 
@@ -73,24 +74,23 @@ All module functions are pure with respect to `student_records`: they accept the
 
 `crud_create_read.R` implements the Create and Read side of the system:
 
-- **Reusable validators** reject blank names/programs, non-whole or out-of-range year levels, non-finite values, and grades/attendance outside `0`–`100`. Typing `cancel` at any prompt aborts the operation without changing existing records.
-- **Add Record** auto-generates the next `StudentId` (`2026001` for an empty table, otherwise `max(StudentId) + 1`), computes the weighted `FinalAverage`, sets `Remarks` using the 75.00 passing threshold, and records `Sys.Date()`.
-- **View All Records** handles the empty-table case gracefully and prints a formatted display copy without mutating the stored column types.
+- **Reusable validators** (`cr_is_cancel_input`, `cr_prompt_non_empty_text`, `cr_prompt_year_level`, `cr_prompt_bounded_numeric`) reject blank names/programs, non-whole or out-of-range year levels, non-finite values, and grades/attendance outside `0`–`100`. Program entries are normalized to uppercase, and typing `cancel` at any prompt aborts the operation without changing existing records.
+- **Add Record** auto-generates the next `StudentId` (`2026001` for an empty table, otherwise `max(StudentId) + 1`), computes the weighted `FinalAverage` rounded to two decimals, sets `Remarks` using the 75.00 passing threshold, and records `Sys.Date()`. A formatted confirmation summary is printed after saving.
+- **View All Records** handles the empty-table case gracefully and prints a formatted display copy without mutating the stored column types (grades and averages are shown to two decimals and dates as `YYYY-MM-DD`).
 
-> **Screenshot placeholders:** `crud_create_read.R` source code; console output showing the empty-table view, invalid input rejection, record creation, and the full record table.
+> **Screenshot evidence to insert:** `crud_create_read.R` source code; console output showing the empty-table view, invalid input rejection, record creation, and the full record table.
 
 ---
 
 ## 3. Search/Filter, Update & Delete (Jen Patrick G. Nataba)
 
-`crud_filter_update_delete.R` implements the remaining CRUD operations:
+`crud_filter_update_delete.R` implements the remaining CRUD operations using reusable input helpers (`read_console_input`, `has_student_records`, `parse_student_id_input`, `parse_grade_input`, `print_records_table`, `find_record_index_by_id`):
 
-- **Search/Filter** uses `dplyr::filter` to retrieve records by `Program` or by `Remarks`, with friendly messages when no records match.
-- **Update Grades** locates a record by `StudentId`, validates the new grades, and automatically recalculates `FinalAverage` and `Remarks`.
-- **Delete Record** removes a record by `StudentId` after a confirmation prompt and reports missing IDs cleanly.
-- **Merge-conflict exercise:** Jen Patrick and Aisaiah intentionally edited the same menu title/option-label section in `main.R` on their branches; the conflict was resolved while preserving both intended updates.
+- **Search/Filter** presents options to filter by **Program** (case-insensitive, with the available programs listed), filter by **Remarks** (`Passed` / `Failed`, validated), or search by **StudentId or FullName keyword**. Matching records are printed in a formatted table; empty results and an empty table are handled with friendly messages.
+- **Update Grades** locates a record by `StudentId`, prints the current grades, and prompts for a new Midterm and/or Final Exam grade (pressing Enter keeps the current value). Inputs are validated to `0.00`–`100.00`; `FinalAverage` and `Remarks` are recalculated automatically using the weighted formula and the 75.00 threshold. Invalid, missing, or cancelled input leaves the records unchanged.
+- **Delete Record** locates a record by `StudentId`, displays the selected record, and requires a `y`/`yes` confirmation before removing it. Missing IDs, invalid IDs, cancelled prompts, and declined confirmations are reported cleanly without changing the dataset.
 
-> **Screenshot placeholders:** `crud_filter_update_delete.R` source code; console output for filtering by `Program` and `Remarks`, grade update showing a Failed-to-Passed status change, delete confirmation, and invalid-ID handling.
+> **Screenshot evidence to insert:** `crud_filter_update_delete.R` source code; console output for filtering by `Program`, `Remarks`, and keyword; grade update showing a status change; delete confirmation; and invalid/missing-ID handling.
 
 ---
 
@@ -132,7 +132,7 @@ Passing Rate (%)       : 66.67% (10 Passed / 5 Failed)
 ======================================================
 ```
 
-> **Screenshot placeholders:** `analytics_viz.R` source code and RStudio console output of the overall and per-program summary statistics.
+> **Screenshot evidence to insert:** `analytics_viz.R` source code and RStudio console output of the overall and per-program summary statistics.
 
 ---
 
@@ -140,7 +140,7 @@ Passing Rate (%)       : 66.67% (10 Passed / 5 Failed)
 
 ### 5.1 Implementation
 
-`generate_and_save_plots(records, output_dir = "outputs")` creates the output directory if needed and exports two 300-DPI PNG files. It validates the required columns first and returns early with a friendly message when there are 0 records.
+`generate_and_save_plots(records, output_dir = "outputs")` creates the output directory if needed and exports two 300-DPI PNG files. It validates the required columns first and returns early with a friendly message when there are 0 records or no valid `FinalAverage` values.
 
 1. **Grouped Bar Chart — `outputs/passed_failed_by_program.png`**  
    Counts Passed and Failed records per program using `dplyr::count()`, fills in zero-count Program × Remarks combinations, labels each bar with its count, and uses green/red fills for Passed/Failed.
@@ -153,7 +153,7 @@ Passing Rate (%)       : 66.67% (10 Passed / 5 Failed)
 
 ![Figure 2. Attendance rate vs. final average with linear regression trendline.](../outputs/attendance_vs_final_average.png)
 
-> **Screenshot placeholders:** RStudio plot/export confirmation and the two PNG charts uploaded to the shared Drive folder.
+> **Screenshot evidence to insert:** RStudio plot/export confirmation and the two PNG charts uploaded to the shared Drive folder.
 
 ---
 
@@ -174,34 +174,49 @@ Based on the 15-record shared test dataset (`sample_student_records.csv`):
 
 ## 7. Testing & Verification
 
+Testing was performed on the integrated application containing all four modules (`main.R`, `crud_create_read.R`, `crud_filter_update_delete.R`, and `analytics_viz.R`) using the shared 15-record sample dataset.
+
 | Check | Result |
 | --- | --- |
-| Load shared 15-record CSV via `load_records_csv()` (integer/Date types restored) | Passed |
-| Overall statistics (n = 15, mean 83.65, median 82.60, SD 10.96, passing rate 66.67%) | Passed |
+| Load shared 15-record CSV; integer and `Date` column types restored | Passed |
+| View All Records displays all 15 records in formatted table | Passed |
+| Filter by Program (`BSIT`) returns 5 matching records | Passed |
+| Filter by Remarks (`Failed`) returns 5 matching records | Passed |
+| Keyword search (`Sue`) returns 1 matching record | Passed |
+| Add Record auto-assigns ID `2026016`, computes `FinalAverage = 86.00`, `Remarks = Passed` for 80 Midterm / 90 Final / 95 Attendance | Passed |
+| Update Grades on `2026016` to 50 Midterm / 60 Final recalculates `FinalAverage = 56.00` and flips `Remarks` to `Failed` | Passed |
+| Delete Record with `y` confirmation removes `2026016`; 15 records remain | Passed |
+| Save CSV writes all 15 records; reload with overwrite confirmation restores 15 records | Passed |
+| Overall statistics: n = 15, mean 83.65, median 82.60, SD 10.96, passing rate 66.67% | Passed |
 | Per-program statistics for BSCS, BSIS, BSIT | Passed |
-| Empty data frame (0 records): friendly message, no error | Passed |
-| Single record overall and single-record program groups: `SD` shown as `N/A` | Passed |
-| Zero-variance attendance: scatter plot saves without trendline error | Passed |
-| Invalid inputs (non-data.frame, missing columns) raise clear errors | Passed |
 | Both PNG charts generated in `outputs/` at 300 DPI | Passed |
+| Empty data frame (0 records): search/update/delete/stats/plots show friendly messages, no error | Passed |
+| Single record overall and single-record program groups display `SD = N/A` | Passed |
+| Zero-variance attendance: scatter plot saves without trendline error | Passed |
+| Cancel Add, invalid update grade (`150`), missing delete ID, declined delete confirmation all leave records unchanged | Passed |
+| Invalid analytics inputs (non-data.frame, missing columns) raise clear errors | Passed |
+| Exit option `0` prints goodbye message and terminates the menu loop | Passed |
 
-> **Screenshot placeholder:** RStudio console output of the final end-to-end integration test.
+> **Screenshot evidence to insert:** RStudio console output of the final end-to-end integration test.
 
 ---
 
-## 8. Git Workflow, Pull Requests & Merge Conflict
+## 8. Git Workflow, Pull Requests & Integration
 
-| Branch | Owner | Status / PR |
-| --- | --- | --- |
-| `main` | Group integration branch | Contains PR #1 (`AlidioAisaiah` → `main`, merged) |
-| `AlidioAisaiah` | Aisaiah Francis G. Alidio | PR #1 merged |
-| `FulleroAshley` | Ashley Nicole S. Fullero | PR #2 open at time of writing |
-| `NatabaJenPatrick` | Jen Patrick G. Nataba | Pending push/PR |
-| `VelascoJyeshua` | Jyeshua Rey L. Velasco | `analytics_viz.R`, charts, report |
+The group worked on separate feature branches and submitted Pull Requests for review by the Project Lead:
 
-**Merge conflict exercise:** Aisaiah and Jen Patrick intentionally edited the same menu title/option-label section of `main.R` on their branches. Aisaiah's PR was merged first; Jen Patrick's branch then produced a merge conflict that was resolved by keeping both intended menu updates.
+| PR | Branch → Base | Owner | Scope | Status |
+| ---: | --- | --- | --- | --- |
+| #1 | `AlidioAisaiah` → `main` | A. Alidio | `main.R` menu, CSV I/O, scaffold, module stubs, README | Merged |
+| #2 | `FulleroAshley` → `main` | A. Fullero | `crud_create_read.R` (validation, Create, Read) | Merged |
+| #3 | `VelascoJyeshua` → `main` | J. Velasco | `analytics_viz.R`, exported charts, final report | Open |
+| #4 | `NatabaJenPatrick` → `main` | J. P. Nataba | `crud_filter_update_delete.R` (Filter, Update, Delete) | Open |
 
-> **Screenshot placeholders:** GitHub branch list (`main` + all four member branches); merge conflict diff; resolved PR and updated `main` history; final merged PRs.
+Because the open PRs were intentionally kept open, the full set of updates from PR #2 and the open PR #4 (plus PR #3) was applied to the group fork's `main` branch for final integration testing and report assembly. Merge conflicts: none occurred during this integration because PR #4 modifies only `crud_filter_update_delete.R` and PR #3 modifies only `analytics_viz.R`, output charts, and report files.
+
+**Merge-conflict exercise:** The planned intentional conflict exercise targets the shared menu title/option-label section in `main.R` on the `AlidioAisaiah` and `NatabaJenPatrick` branches.
+
+> **Screenshot evidence to insert:** GitHub branch list (`main` + all four member branches); PR list with statuses; merge-conflict diff and resolved `main.R` for the conflict exercise; updated `main` history.
 
 ---
 
@@ -216,7 +231,7 @@ Based on the 15-record shared test dataset (`sample_student_records.csv`):
 | 3 | Jen Patrick G. Nataba | ~2:00–3:00 min | Filter/Update/Delete walkthrough; live demo |
 | 4 | Jyeshua Rey L. Velasco | ~2:00 min | Summary statistics, `ggplot2` charts, insights |
 
-> **Screenshot placeholder:** presentation call screenshot.
+> **Screenshot evidence to insert:** presentation call screenshot.
 
 ---
 
@@ -224,9 +239,9 @@ Based on the 15-record shared test dataset (`sample_student_records.csv`):
 
 | Member | Contribution | Share |
 | --- | --- | ---: |
-| Aisaiah Francis G. Alidio | Project lead, `main.R`, CSV persistence, integration, Git workflow, merge-conflict resolution | 25% |
+| Aisaiah Francis G. Alidio | Project lead, `main.R`, CSV persistence, integration, Git workflow, merge-conflict coordination | 25% |
 | Ashley Nicole S. Fullero | `crud_create_read.R` (validation, Create, Read) and shared test dataset | 25% |
-| Jen Patrick G. Nataba | `crud_filter_update_delete.R` (Filter, Update, Delete) and merge-conflict participation | 25% |
+| Jen Patrick G. Nataba | `crud_filter_update_delete.R` (Filter, Update, Delete) | 25% |
 | Jyeshua Rey L. Velasco | `analytics_viz.R` (statistics and `ggplot2` charts), insights, final report assembly | 25% |
 
 ---
@@ -235,7 +250,7 @@ Based on the 15-record shared test dataset (`sample_student_records.csv`):
 
 - [ ] `main.R` source code; CSV Save/Load console output; exported CSV contents
 - [ ] `crud_create_read.R` source code; empty-table view, invalid input rejection, add record, view all
-- [ ] `crud_filter_update_delete.R` source code; filter by Program/Remarks, update with status flip, delete with confirmation, invalid ID
+- [ ] `crud_filter_update_delete.R` source code; filter by Program/Remarks/keyword, update with status flip, delete with confirmation, invalid ID
 - [ ] `analytics_viz.R` source code; overall and per-program summary statistics console output; both exported PNG charts
 - [ ] GitHub branch list (`main` + 4 member branches); PR list; merge conflict diff and resolution evidence
 - [ ] Presentation video link and presentation call screenshot
